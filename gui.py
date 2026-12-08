@@ -107,6 +107,10 @@ class App:
         self.start_btn = ttk.Button(btns, text="Start", command=self.start)
         self.start_btn.pack(side="left")
         ttk.Button(btns, text="Stop (Esc)", command=self.abort).pack(side="left", padx=6)
+        self.shift_enter = tk.BooleanVar(value=False)
+        ttk.Radiobutton(btns, text="Shift+Enter", variable=self.shift_enter, value=True).pack(side="right")
+        ttk.Radiobutton(btns, text="Enter", variable=self.shift_enter, value=False).pack(side="right", padx=8)
+        ttk.Label(btns, text="New line key:").pack(side="right")
         self.status = tk.StringVar(value="Paste text or code, press Start, then click where it should go.")
         ttk.Label(root, textvariable=self.status, wraplength=570).pack(anchor="w", padx=10, pady=(0, 10))
 
@@ -169,9 +173,10 @@ class App:
         self.running = True
         self.stop["flag"] = False
         self.start_btn.state(["disabled"])
-        threading.Thread(target=self.run, args=(actions, delay, wpm, typos, profile, record), daemon=True).start()
+        threading.Thread(target=self.run, args=(actions, delay, wpm, typos, profile, record, self.shift_enter.get()),
+                         daemon=True).start()
 
-    def run(self, actions, delay, wpm, typos, profile, record):
+    def run(self, actions, delay, wpm, typos, profile, record, shift_enter):
         for i in range(int(delay), 0, -1):
             if self.stop["flag"]:
                 break
@@ -180,7 +185,7 @@ class App:
         if not self.stop["flag"]:
             self.set_status("Typing…")
             log = [] if record else None
-            run_actions(actions, max(wpm, 1), 0.5, typos, self.stop, profile, log)
+            run_actions(actions, max(wpm, 1), 0.5, typos, self.stop, profile, log, shift_enter=shift_enter)
         msg = "Stopped." if self.stop["flag"] else "Done."
         if record and log:
             path = os.path.join(os.path.dirname(os.path.abspath(__file__)), "logs",

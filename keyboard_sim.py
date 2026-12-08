@@ -68,6 +68,17 @@ class Keys:
         finally:
             self.release_all()
 
+    def newline(self, shift=False):
+        """Press Return, or Shift+Return (a line break that doesn't send in most chat apps)."""
+        if not shift:
+            self._tap(KEY_RETURN)
+            return
+        try:
+            self._post(KEY_SHIFT, True, flags=kCGEventFlagMaskShift)
+            self._tap(KEY_RETURN, flags=kCGEventFlagMaskShift)
+        finally:
+            self.release_all()
+
     def clear_line(self):
         """Remove everything left of the cursor on this line (auto-inserted indent).
 
@@ -110,16 +121,18 @@ def _sleep(d, stop):
         time.sleep(min(left, 0.05))
 
 
-def run_actions(actions, wpm, jitter, typo_rate, stop, profile=None, log=None, rng=None):
+def run_actions(actions, wpm, jitter, typo_rate, stop, profile=None, log=None, rng=None,
+                shift_enter=False):
     """Perform (kind, arg) actions with human-like timing (see timing.py).
 
     kinds: char, enter, tab, indent (space), indent_tab, clear (wipe left of cursor on the line), fdel (forward delete), pause (planner hint, timing only)
     profile: timing.Profile for developer-style timing, or None for flat jittered timing.
     log: optional list; receives (seconds_since_start, kind) for every keystroke.
+    shift_enter: type new lines as Shift+Return instead of Return.
     """
     steps = expand(actions, wpm, jitter, typo_rate, profile, rng)
     kb = Keys()
-    keys = {"enter": lambda a: kb.key(KEY_RETURN), "tab": lambda a: kb.key(KEY_TAB),
+    keys = {"enter": lambda a: kb.newline(shift_enter), "tab": lambda a: kb.key(KEY_TAB),
             "indent": lambda a: kb.type(" "), "indent_tab": lambda a: kb.key(KEY_TAB),
             "clear": lambda a: kb.clear_line(), "fdel": lambda a: kb.key(KEY_FWD_DELETE),
             "bs": lambda a: kb.key(KEY_DELETE), "char": lambda a: kb.type(a)}
@@ -171,6 +184,7 @@ def main():
     p.add_argument("--revise-rate", type=float, default=Profile.revise_rate, help="dev timing: chance per identifier of backspace-and-retype")
     p.add_argument("--log", metavar="CSV", help="write a keystroke timing log to this CSV file")
     p.add_argument("--tabs", action="store_true", help="code mode: indent with tabs instead of spaces")
+    p.add_argument("--shift-enter", action="store_true", help="type new lines as Shift+Enter instead of Enter")
     p.add_argument("-d", "--delay", type=float, default=5, help="seconds to wait before typing (default 5)")
     p.add_argument("--wpm", type=float, default=80, help="typing speed in words/min (default 80)")
     p.add_argument("--jitter", type=float, default=0.5, help="0-1 random timing variation (default 0.5)")
@@ -207,7 +221,7 @@ def main():
     else:
         actions = text_actions(text)
     log = [] if a.log else None
-    run_actions(actions, a.wpm, a.jitter, a.typos, stop, profile, log)
+    run_actions(actions, a.wpm, a.jitter, a.typos, stop, profile, log, shift_enter=a.shift_enter)
     if a.log:
         write_log(log, a.log)
         print(f"Timing log: {a.log}")

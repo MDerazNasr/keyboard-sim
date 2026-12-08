@@ -66,6 +66,10 @@ then types the exact indentation from the source. It doesn't guess what the edit
 whether the editor indents, dedents (after `return`/`pass`), keeps indent on blank lines, or uses a
 different indent width. It never uses Cmd+Delete (that deletes the whole line in JetBrains IDEs).
 
+## New line key
+Choose **Enter** (default) or **Shift+Enter** in the GUI (applies to both tabs), or pass `--shift-enter`
+on the CLI. Use Shift+Enter for chat boxes where plain Enter sends the message.
+
 ## Build a Mac app
 `./build_app.sh` builds `dist/Keyboard Sim.app` (PyInstaller; no source changes). On first use, grant the
 app **Accessibility** in System Settings → Privacy & Security (the terminal's permission doesn't carry over).
