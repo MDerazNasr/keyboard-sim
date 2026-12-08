@@ -6,6 +6,8 @@ import time
 import tkinter as tk
 from tkinter import ttk
 
+from Quartz import CGPreflightPostEventAccess, CGRequestPostEventAccess
+
 from code_typing import LANGUAGES, FormatError, format_source, plan
 from keyboard_sim import esc_pressed, run_actions, text_actions, write_log
 from timing import PRESETS, Profile
@@ -16,11 +18,17 @@ CODE_HINT = (
 )
 
 
+NO_ACCESS = (
+    "macOS is blocking typing. Turn Keyboard Sim on in System Settings > Privacy & Security > "
+    "Accessibility, then quit and reopen the app."
+)
+
+
 class App:
     def __init__(self, root):
         self.root = root
         root.title("Keyboard Sim")
-        root.geometry("640x700")
+        root.geometry("900x740")
         root.attributes("-topmost", True)
         self.stop = {"flag": False}
         self.running = False
@@ -114,6 +122,11 @@ class App:
         self.status = tk.StringVar(value="Paste text or code, press Start, then click where it should go.")
         ttk.Label(root, textvariable=self.status, wraplength=570).pack(anchor="w", padx=10, pady=(0, 10))
 
+        # Without permission macOS drops keystrokes silently, so ask for it and say so.
+        if not CGPreflightPostEventAccess():
+            CGRequestPostEventAccess()
+            self.status.set(NO_ACCESS)
+
         self.poll_esc()
         root.protocol("WM_DELETE_WINDOW", self.close)
 
@@ -139,6 +152,10 @@ class App:
 
     def start(self):
         if self.running:
+            return
+        if not CGPreflightPostEventAccess():
+            CGRequestPostEventAccess()
+            self.status.set(NO_ACCESS)
             return
         in_code = self.tabs.index(self.tabs.select()) == 1
         profile, record = None, False
